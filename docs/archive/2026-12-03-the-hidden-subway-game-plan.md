@@ -1,3 +1,11 @@
+---
+status: archived
+archived_at: 2026-12-19
+superseded_by: docs/superpowers/specs/2026-12-03-the-hidden-subway-game-design.md
+---
+
+> [!WARNING]
+> **TÀI LIỆU LỊCH SỬ (ARCHIVED / SUPERSEDED)** — Tài liệu này đã cũ và không còn là nguồn chân lý hiện hành. AI Agent **không đọc** file này trừ khi người dùng yêu cầu rõ xem lại lịch sử. Xem tài liệu hiện hành tại [docs/INDEX.md](../INDEX.md).
 # The Hidden Subway Game Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

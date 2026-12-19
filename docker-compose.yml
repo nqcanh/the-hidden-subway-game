@@ -1,0 +1,16 @@
+name: the-hidden-subway-game
+
+services:
+  game:
+    container_name: the-hidden-subway-game
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    environment:
+      - NEXT_PUBLIC_APP_URL=http://localhost:3000
+    restart: unless-stopped

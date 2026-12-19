@@ -1,3 +1,11 @@
+---
+status: archived
+archived_at: 2026-12-19
+superseded_by: docs/product/the-hidden-subway-srs.md
+---
+
+> [!WARNING]
+> **TÀI LIỆU LỊCH SỬ (ARCHIVED / SUPERSEDED)** — Tài liệu này đã cũ và không còn là nguồn chân lý hiện hành. AI Agent **không đọc** file này trừ khi người dùng yêu cầu rõ xem lại lịch sử. Xem tài liệu hiện hành tại [docs/INDEX.md](../INDEX.md).
 .
 
 # SRS / PRD: Xin quẻ đầu năm (3D)

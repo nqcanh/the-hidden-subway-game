@@ -6,10 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "node scripts/lint.mjs",
     "test": "vitest run",
+    "test:e2e": "node scripts/smoke-e2e.mjs",
     "typecheck": "tsc --noEmit",
-    "check:boundaries": "node scripts/check-boundaries.mjs"
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "verify": "node scripts/verify.mjs",
+    "verify:full": "node scripts/verify.mjs --build",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@google/genai": "^1.0.0",

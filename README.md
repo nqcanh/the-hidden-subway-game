@@ -53,6 +53,14 @@ src/
 
 ---
 
+## Chạy nhanh bằng Docker (1-click, không cần terminal)
+
+- **Cách 1 (Khuyên dùng trên Windows):** Nháy đúp [Play-Game.bat](Play-Game.bat) — tự động bật Docker Desktop nếu chưa mở, khởi động container `the-hidden-subway-game`, và mở sẵn màn hình game tại `http://localhost:3000`.
+- **Cách 2 (Trong Docker Desktop):** Mở Docker Desktop → mục **Containers** → container `the-hidden-subway-game` tự chạy (`restart: unless-stopped`), chỉ cần bấm vào liên kết `3000:3000` để mở trình duyệt.
+- *(Khi sửa code mới và muốn build lại image Docker: chạy `docker compose up -d --build`.)*
+
+---
+
 ## Cài đặt & Chạy local
 
 1. Cài dependencies:
@@ -71,13 +79,18 @@ src/
 
 ---
 
-## Scripts kiểm tra chất lượng
+## Scripts kiểm tra chất lượng (Harness Engineering)
 
 ```bash
-npm run typecheck         # Kiểm tra TypeScript
-npm run lint              # Kiểm tra ESLint
-npm run test              # Chạy unit tests với Vitest
-npm run check:boundaries  # Kiểm tra ranh giới import frontend/backend/shared
+npm run verify            # Chạy trọn bộ cổng chất lượng: boundaries → docs → typecheck → lint → test
+npm run verify:full       # Chạy đầy đủ các cổng trên + build production Next.js
+npm run check:boundaries  # Kiểm tra ranh giới import FE/BE/Domain/3D Engine & cô lập secret
+npm run check:docs        # Kiểm tra link Markdown, đồng bộ API/fortune/env & Supabase RLS
+npm run typecheck         # Kiểm tra TypeScript strict mode
+npm run lint              # Kiểm tra tĩnh vệ sinh code (AST)
+npm run test              # Chạy unit tests, integration tests & AI evals với Vitest
+npm run test:e2e          # Chạy smoke/E2E HTTP vào server đang chạy (BASE_URL)
+npm run hooks:install     # Bật pre-commit hook tự chạy `npm run verify`
 npm run build             # Build production Next.js
 ```
 
@@ -85,7 +98,10 @@ npm run build             # Build production Next.js
 
 ## Tài liệu
 
+- [Trạng thái Tiến độ Hiện tại (STATUS.md)](STATUS.md)
+- [Mục lục Tài liệu & Source of Truth](docs/INDEX.md)
+- [Kiến trúc Harness Engineering](docs/harness.md)
 - [Design Spec — The Hidden Subway Game](docs/superpowers/specs/2026-12-03-the-hidden-subway-game-design.md)
 - [SRS / PRD — The Hidden Subway Game](docs/product/the-hidden-subway-srs.md)
-- [Implementation Plan](docs/superpowers/plans/2026-12-03-the-hidden-subway-game.md)
+- [Implementation Plan (Archived)](docs/archive/2026-12-03-the-hidden-subway-game-plan.md)
 https://game-jgl3.vercel.app

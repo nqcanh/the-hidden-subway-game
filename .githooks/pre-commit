@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+echo "Running pre-commit Harness Verification..."
+npm run verify

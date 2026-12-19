@@ -1,6 +1,14 @@
+---
+status: archived
+archived_at: 2026-12-19
+superseded_by: STATUS.md
+---
+
+> [!WARNING]
+> **TÀI LIỆU LỊCH SỬ (ARCHIVED / SUPERSEDED)** — Tài liệu này đã cũ và không còn là nguồn chân lý hiện hành. AI Agent **không đọc** file này trừ khi người dùng yêu cầu rõ xem lại lịch sử. Xem tài liệu hiện hành tại [docs/INDEX.md](../INDEX.md).
 # Báo Cáo Quá Trình Phát Triển — Fortune App (Chùa Linh 3D)
 
-> Xem thêm tài liệu Product Plan chuẩn hóa tại [docs/README.md](./README.md), [Product Plan & SRS](./product/product-plan-srs.md), [Architecture & Roadmap](./plans/architecture-roadmap.md) và [Bảng Nghiệm Thu QA](./qa/acceptance-checklist.md).
+> Xem mục lục tài liệu chuẩn hiện hành tại [docs/INDEX.md](../INDEX.md), [SRS The Hidden Subway](../product/the-hidden-subway-srs.md), [SRS Chùa Linh](./chua-linh-srs.md) và [Bảng Nghiệm Thu MVP](../qa/mvp-acceptance.md).
 
 ## 1. Tóm tắt quá trình thực hiện
 
