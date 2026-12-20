@@ -5,8 +5,27 @@ import * as THREE from "three";
 import { ChatPanel, type ChatMessageItem } from "./ChatPanel";
 import { InventoryModal, type InventoryItemView } from "./InventoryModal";
 import { PlayerHud, type ZoneSummary } from "./PlayerHud";
+import { QuestLogModal } from "./QuestLogModal";
 import { ShopJobModal, type CityJobOption, type ShopCatalogItem } from "./ShopJobModal";
 import { SubwayMapModal } from "./SubwayMapModal";
+import { VenueModal } from "./VenueModal";
+import { FptClassroomGame, type FptSubjectId } from "./minigames/FptClassroomGame";
+import {
+  computeClientGameClock,
+  countClaimableQuests,
+  incrementClientQuest,
+  loadQuestProgress,
+  saveQuestProgress,
+} from "@/frontend/lib/cityClock";
+import type {
+  CityJobEntry,
+  EconomyCatalogEntry,
+  GameClockMode,
+  QuestEntry,
+  QuestProgressState,
+  SeasonTheme,
+  VenueId,
+} from "@/shared/types/game";
 import { getTrainState } from "@/frontend/game/zones/subwaySchedule";
 import type { ZoneInteractable } from "@/frontend/game/zones/types";
 import { ZoneManager } from "@/frontend/game/zones/zoneManager";
@@ -91,7 +110,21 @@ export function TempleGameClient() {
   const [trainModalOpen, setTrainModalOpen] = useState(false);
   const [economyBusy, setEconomyBusy] = useState(false);
   const [coins, setCoins] = useState(50);
+  const [energy, setEnergy] = useState(100);
   const [jobTitle, setJobTitle] = useState("Cư dân mới");
+  const [clockMode, setClockMode] = useState<GameClockMode>("accelerated");
+  const [clockEpochMs] = useState(() => Date.now());
+  const [gameClock, setGameClock] = useState(() =>
+    computeClientGameClock(Date.now(), "accelerated", Date.now()),
+  );
+  const [seasonTheme, setSeasonTheme] = useState<SeasonTheme>("festive-blend");
+  const [activeVenueId, setActiveVenueId] = useState<VenueId | null>(null);
+  const [fptClassSubject, setFptClassSubject] = useState<FptSubjectId | null>(null);
+  const [skillLevel, setSkillLevel] = useState(0);
+  const [questLogOpen, setQuestLogOpen] = useState(false);
+  const [questProgress, setQuestProgress] = useState<QuestProgressState>(() => loadQuestProgress());
+  const [visitedVenues, setVisitedVenues] = useState<VenueId[]>([]);
+  const [luckyClaimedToday, setLuckyClaimedToday] = useState(false);
   const [inventory, setInventory] = useState<InventoryItemView[]>([]);
   const [onlineCount, setOnlineCount] = useState(1);
   const [isOfflineMode, setIsOfflineMode] = useState(true);
@@ -183,9 +216,44 @@ export function TempleGameClient() {
 
   useEffect(() => {
     modalOpenRef.current =
-      setupOpen || resultOpen || historyOpen || mapOpen || inventoryOpen || shopJobMode !== null || trainModalOpen;
+      setupOpen ||
+      resultOpen ||
+      historyOpen ||
+      mapOpen ||
+      inventoryOpen ||
+      shopJobMode !== null ||
+      trainModalOpen ||
+      activeVenueId !== null ||
+      fptClassSubject !== null ||
+      questLogOpen;
     setupOpenRef.current = setupOpen;
-  }, [historyOpen, inventoryOpen, mapOpen, resultOpen, setupOpen, shopJobMode, trainModalOpen]);
+  }, [
+    activeVenueId,
+    fptClassSubject,
+    historyOpen,
+    inventoryOpen,
+    mapOpen,
+    questLogOpen,
+    resultOpen,
+    setupOpen,
+    shopJobMode,
+    trainModalOpen,
+  ]);
+
+  useEffect(() => {
+    const tick = () => {
+      const next = computeClientGameClock(Date.now(), clockMode, clockEpochMs);
+      setGameClock(next);
+      zoneManagerRef.current?.setTimeOfDay(next.hour + next.minute / 60);
+    };
+    tick();
+    const id = window.setInterval(tick, 2000);
+    return () => window.clearInterval(id);
+  }, [clockEpochMs, clockMode]);
+
+  useEffect(() => {
+    zoneManagerRef.current?.setSeasonTheme(seasonTheme);
+  }, [seasonTheme]);
 
   const updateCustomization = useCallback((patch: Partial<CharacterCustomization>) => {
     setCustomization((prev) => {
@@ -958,6 +1026,11 @@ export function TempleGameClient() {
             playerName={playerName}
             jobTitle={jobTitle}
             coins={coins}
+            energy={energy}
+            clock={gameClock}
+            clockMode={clockMode}
+            seasonTheme={seasonTheme}
+            claimableQuestCount={countClaimableQuests(questProgress)}
             zoneId={zoneId}
             onlineCount={onlineCount}
             isOfflineMode={isOfflineMode}
@@ -975,6 +1048,15 @@ export function TempleGameClient() {
             onOpenHistory={() => setHistoryOpen(true)}
             onOpenMap={() => setMapOpen(true)}
             onOpenInventory={() => setInventoryOpen(true)}
+            onOpenQuests={() => setQuestLogOpen(true)}
+            onToggleClockMode={() =>
+              setClockMode((m) => (m === "accelerated" ? "realtime" : "accelerated"))
+            }
+            onCycleSeasonTheme={() =>
+              setSeasonTheme((cur) =>
+                cur === "festive-blend" ? "christmas" : cur === "christmas" ? "tet" : "festive-blend",
+              )
+            }
             onTriggerEmote={(em) => {
               playerRef.current?.triggerEmote(em);
               realtimeRef.current?.sendEmote(em);
@@ -1017,6 +1099,33 @@ export function TempleGameClient() {
                       setShopJobMode("job");
                     } else if (nearbyInteractable.kind === "city-shop") {
                       setShopJobMode("shop");
+                    } else if (nearbyInteractable.kind === "venue" && nearbyInteractable.venueId) {
+                      const vId = nearbyInteractable.venueId;
+                      if (vId === "fpt-classroom") {
+                        const subj: FptSubjectId =
+                          nearbyInteractable.id === "fpt-class-english"
+                            ? "english"
+                            : nearbyInteractable.id === "fpt-class-business"
+                              ? "business"
+                              : "coding";
+                        setFptClassSubject(subj);
+                      } else {
+                        setActiveVenueId(vId);
+                        if (!visitedVenues.includes(vId)) {
+                          setVisitedVenues((prev) => [...prev, vId]);
+                          setQuestProgress((prev) => incrementClientQuest(prev, "quest-explore-downtown"));
+                        }
+                      }
+                    } else if (nearbyInteractable.kind === "festival-lucky") {
+                      if (luckyClaimedToday) {
+                        showToast("🎄🧧 Bạn đã nhận Bao Lì Xì hôm nay rồi! Hãy dạo phố thêm nhé.");
+                      } else {
+                        setLuckyClaimedToday(true);
+                        setCoins((c) => c + 35);
+                        setEnergy((en) => Math.min(100, en + 20));
+                        setQuestProgress((prev) => incrementClientQuest(prev, "quest-festive-luck"));
+                        showToast("🧧 Chúc mừng Giáng Sinh & Năm Mới! +35 Xu & +20 Năng lượng!");
+                      }
                     } else if (nearbyInteractable.kind === "lore-npc") {
                       showToast("Trưởng Ga: 'Chuyến tàu ngầm này nối quá khứ Chùa Linh với Phố Trung Tâm!'");
                     }
@@ -1650,6 +1759,11 @@ export function TempleGameClient() {
               updateCustomization({ equippedWearables: [...cur, item.wearableId] });
             }
           }
+          if (item.id === "fashion-noel-sweater") {
+            updateCustomization({ shirtColor: 0xc0392b });
+          } else if (item.id === "fashion-tet-aodai") {
+            updateCustomization({ shirtColor: 0xd9381e, pantsColor: 0xf4c430 });
+          }
           showToast(`Đã mua ${item.name}!`);
         }}
         onCompleteJob={async (job: CityJobOption) => {
@@ -1690,6 +1804,173 @@ export function TempleGameClient() {
         onClose={() => setShopJobMode(null)}
       />
 
+      <VenueModal
+        venueId={activeVenueId}
+        playerName={playerName}
+        shirtHex={customization.shirtColor}
+        hairHex={customization.hairColor}
+        skillLevel={skillLevel}
+        coins={coins}
+        energy={energy}
+        clock={gameClock}
+        ownedItemIds={inventory.map((i) => i.id)}
+        busy={economyBusy}
+        onBuyVenueItem={async (item: EconomyCatalogEntry) => {
+          if (coins < item.price) {
+            showToast("Không đủ Xu!");
+            return;
+          }
+          if (accessTokenRef.current) {
+            setEconomyBusy(true);
+            try {
+              const res = await fetch("/api/economy", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${accessTokenRef.current}`,
+                },
+                body: JSON.stringify({ action: "buy", itemId: item.id }),
+              });
+              const data = (await res.json()) as {
+                ok?: boolean;
+                error?: string;
+                coins?: number;
+              };
+              if (!res.ok || !data.ok) {
+                showToast(data.error ?? "Không thể mua lúc này.");
+                return;
+              }
+              if (typeof data.coins === "number") setCoins(data.coins);
+            } finally {
+              setEconomyBusy(false);
+            }
+          } else {
+            setCoins((c) => c - item.price);
+          }
+
+          setInventory((prev) => {
+            const idx = prev.findIndex((x) => x.id === item.id);
+            if (idx >= 0) {
+              return prev.map((x, i) => (i === idx ? { ...x, quantity: x.quantity + 1 } : x));
+            }
+            return [
+              ...prev,
+              {
+                id: item.id,
+                name: item.name,
+                kind: item.kind === "wearable" ? "wearable" : "collectible",
+                quantity: 1,
+                wearableId: item.wearableId,
+              },
+            ];
+          });
+
+          if (item.wearableId) {
+            const cur = customization.equippedWearables ?? [];
+            if (!cur.includes(item.wearableId)) {
+              updateCustomization({ equippedWearables: [...cur, item.wearableId] });
+            }
+          }
+          if (item.id === "fashion-noel-sweater") {
+            updateCustomization({ shirtColor: 0xc0392b });
+          } else if (item.id === "fashion-tet-aodai") {
+            updateCustomization({ shirtColor: 0xd9381e, pantsColor: 0xf4c430 });
+          }
+          if (item.energyRestore) {
+            setEnergy((en) => Math.min(100, en + item.energyRestore!));
+          }
+          if (item.venueId === "vegan-bistro") {
+            setQuestProgress((prev) => incrementClientQuest(prev, "quest-vegan-taste"));
+          }
+          showToast(
+            item.energyRestore
+              ? `Đã dùng ${item.name}! (+${item.energyRestore} Năng lượng)`
+              : `Đã mua ${item.name}!`,
+          );
+        }}
+        onWorkVenueShift={async (job: CityJobEntry, effectiveReward: number) => {
+          const cost = job.energyCost ?? 10;
+          if (energy < cost) {
+            showToast("Bạn hơi mệt rồi, hãy ghé Quán Chay ăn uống hồi năng lượng nhé!");
+            return;
+          }
+          if (accessTokenRef.current) {
+            setEconomyBusy(true);
+            try {
+              const res = await fetch("/api/economy", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${accessTokenRef.current}`,
+                },
+                body: JSON.stringify({ action: "job", jobId: job.id }),
+              });
+              const data = (await res.json()) as {
+                ok?: boolean;
+                error?: string;
+                coins?: number;
+                jobTitle?: string;
+              };
+              if (!res.ok || !data.ok) {
+                showToast(data.error ?? "Chưa thể nhận ca làm lúc này.");
+                return;
+              }
+              if (typeof data.coins === "number") setCoins(data.coins);
+              if (data.jobTitle) setJobTitle(data.jobTitle);
+            } finally {
+              setEconomyBusy(false);
+            }
+          } else {
+            setCoins((c) => c + effectiveReward);
+            setJobTitle(job.roleTitle);
+          }
+
+          setEnergy((en) => Math.max(0, en - cost));
+          setQuestProgress((prev) => incrementClientQuest(prev, "quest-first-shift"));
+          showToast(`Hoàn thành ca ${job.roleTitle}! +${effectiveReward} Xu`);
+          setActiveVenueId(null);
+        }}
+        onClose={() => setActiveVenueId(null)}
+      />
+
+      <QuestLogModal
+        open={questLogOpen}
+        progress={questProgress}
+        onClaim={(quest: QuestEntry) => {
+          if (questProgress.claimed.includes(quest.id)) return;
+          const next: QuestProgressState = {
+            counts: { ...questProgress.counts },
+            claimed: [...questProgress.claimed, quest.id],
+          };
+          setQuestProgress(next);
+          saveQuestProgress(next);
+          setCoins((c) => c + quest.rewardCoins);
+          setJobTitle(quest.rewardTitle);
+          showToast(`🎉 Nhận thưởng "${quest.title}": +${quest.rewardCoins} Xu • 🏷️ ${quest.rewardTitle}`);
+        }}
+        onClose={() => setQuestLogOpen(false)}
+      />
+
+      <FptClassroomGame
+        open={fptClassSubject !== null}
+        initialSubject={fptClassSubject ?? "coding"}
+        skillLevel={skillLevel}
+        onCompleteClass={(res) => {
+          setCoins((c) => c + res.bonusCoins);
+          if (res.levelUp) {
+            setSkillLevel((lv) => Math.min(5, lv + 1));
+          }
+          setEnergy((en) => Math.max(0, en - 8));
+          showToast(
+            res.levelUp
+              ? `🎓 Lên cấp Kỹ năng Lv.${Math.min(5, skillLevel + 1)} (+10% Lương) & +${res.bonusCoins} Xu học bổng!`
+              : `📚 Hoàn thành tiết học (${res.score}/${res.total})! +${res.bonusCoins} Xu`,
+          );
+          setFptClassSubject(null);
+        }}
+        onClose={() => setFptClassSubject(null)}
+      />
+
       {trainModalOpen && (() => {
         const trainState = getTrainState(Date.now());
         return (
@@ -1708,7 +1989,7 @@ export function TempleGameClient() {
                     ? `Tàu đang vào ga... (${trainState.secondsRemaining}s)`
                     : `Chuyến tàu tiếp theo sẽ tới sau ${trainState.secondsRemaining}s.`}
               </p>
-              <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
                 <button
                   type="button"
                   className="btn btn-secondary"
@@ -1730,6 +2011,17 @@ export function TempleGameClient() {
                   }}
                 >
                   🏙️ Sang Phố Trung Tâm
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!trainState.canBoard}
+                  onClick={() => {
+                    setTrainModalOpen(false);
+                    travelToZone("fpt-campus", "Chào mừng đến Khu Giảng Đường Đại Học FPT!");
+                  }}
+                >
+                  🎓 Sang Đại Học FPT
                 </button>
               </div>
             </div>

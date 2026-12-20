@@ -1,14 +1,17 @@
 import type * as THREE from "three";
+import type { SeasonTheme, VenueId, ZoneId as SharedZoneId } from "@/shared/types/game";
 import type { CircleObstacle } from "../types";
 
-export type ZoneId = "heritage" | "subway" | "downtown";
+export type ZoneId = SharedZoneId;
 
 export type InteractableKind =
   | "subway-portal"
   | "subway-train"
   | "job-kiosk"
   | "city-shop"
-  | "lore-npc";
+  | "lore-npc"
+  | "venue"
+  | "festival-lucky";
 
 export interface ZoneInteractable {
   id: string;
@@ -18,6 +21,7 @@ export interface ZoneInteractable {
   z: number;
   radius: number;
   targetZone?: ZoneId;
+  venueId?: VenueId;
 }
 
 export interface ZoneBuildResult {
@@ -29,6 +33,8 @@ export interface ZoneBuildResult {
   bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
   spawnPoint: { x: number; z: number };
   interactables: ZoneInteractable[];
+  setTimeOfDay?: (hour: number) => void;
+  setSeasonTheme?: (theme: SeasonTheme) => void;
   update: (elapsed: number, dt: number, reducedMotion: boolean) => void;
   dispose: () => void;
 }

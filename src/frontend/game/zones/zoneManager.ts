@@ -1,5 +1,7 @@
 import * as THREE from "three";
+import type { SeasonTheme } from "@/shared/types/game";
 import { buildDowntownZone } from "./downtownZone";
+import { buildFptCampusZone } from "./fptCampusZone";
 import { buildSubwayZone } from "./subwayZone";
 import type { CircleObstacle } from "../types";
 import type { ZoneBuildResult, ZoneId, ZoneInteractable } from "./types";
@@ -20,6 +22,8 @@ export class ZoneManager {
   private currentZoneId: ZoneId = "heritage";
   private activeDynamicZone: ZoneBuildResult | null = null;
   private heritageObjects: THREE.Object3D[] = [];
+  private currentHour = 9;
+  private currentSeasonTheme: SeasonTheme = "festive-blend";
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -55,11 +59,28 @@ export class ZoneManager {
       return spawn;
     }
 
-    const built = nextZone === "subway" ? buildSubwayZone() : buildDowntownZone();
+    const built =
+      nextZone === "subway"
+        ? buildSubwayZone()
+        : nextZone === "fpt-campus"
+          ? buildFptCampusZone()
+          : buildDowntownZone();
+    built.setTimeOfDay?.(this.currentHour);
+    built.setSeasonTheme?.(this.currentSeasonTheme);
     this.activeDynamicZone = built;
     this.scene.add(built.group);
     this.playerGroup.position.set(built.spawnPoint.x, 0, built.spawnPoint.z);
     return built.spawnPoint;
+  }
+
+  public setTimeOfDay(hour: number): void {
+    this.currentHour = hour;
+    this.activeDynamicZone?.setTimeOfDay?.(hour);
+  }
+
+  public setSeasonTheme(theme: SeasonTheme): void {
+    this.currentSeasonTheme = theme;
+    this.activeDynamicZone?.setSeasonTheme?.(theme);
   }
 
   public getObstacles(): CircleObstacle[] {

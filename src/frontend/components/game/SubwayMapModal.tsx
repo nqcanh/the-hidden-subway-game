@@ -24,8 +24,13 @@ const ROUTES: Array<{
   },
   {
     id: "downtown",
-    title: "🏙️ Phố Trung Tâm (Downtown District)",
-    desc: "Trạm nhận việc (Giao hàng / Barista), Cửa hàng phụ kiện 3D & vật phẩm, công viên giao lưu.",
+    title: "🏙️ Phố Trung Tâm (Downtown Living Street)",
+    desc: "7 cửa hàng đời sống (Ăn chay & Trend, Spa Nặn Mụn, Triển lãm tranh, Workshop Gốm, Co-working, Photobooth, Boutique) & Quảng trường Noel–Tết.",
+  },
+  {
+    id: "fpt-campus",
+    title: "🎓 Trường Đại Học FPT (Giảng Đường & Lớp Học)",
+    desc: "3 phòng học cùng Giảng viên (Lập trình, Tiếng Anh, Kinh doanh) giúp nâng Kỹ năng (+10% Lương/cấp) & nhận học bổng.",
   },
 ];
 

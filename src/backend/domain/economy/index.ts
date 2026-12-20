@@ -37,3 +37,25 @@ export function validateJobCompletion(
   }
   return { ok: true, job };
 }
+
+export interface JobPayoutModifiers {
+  skillLevel?: number;
+  nightShiftBonusPct?: number;
+  performanceMultiplier?: number;
+}
+
+/**
+ * Tính lương thực nhận cho vai trò Nhân viên:
+ * - Cộng 10% mỗi cấp kỹ năng (từ lớp học ĐH FPT)
+ * - Cộng phụ cấp ca tối (ví dụ +15%)
+ * - Nhân hệ số hiệu suất mini-game (0.75..1.5)
+ */
+export function calculateJobPayout(baseReward: number, mods: JobPayoutModifiers = {}): number {
+  const skillLevel = Math.max(0, Math.floor(mods.skillLevel ?? 0));
+  const nightPct = Math.max(0, mods.nightShiftBonusPct ?? 0);
+  const perf = Math.min(1.5, Math.max(0.75, mods.performanceMultiplier ?? 1));
+
+  const skillMultiplier = 1 + skillLevel * 0.1;
+  const nightMultiplier = 1 + nightPct / 100;
+  return Math.max(1, Math.round(baseReward * skillMultiplier * nightMultiplier * perf));
+}
